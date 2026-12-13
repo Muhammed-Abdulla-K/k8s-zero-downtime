@@ -17,6 +17,7 @@ spec:
       labels:
         app: webapp
     spec:
+      terminationGracePeriodSeconds: 30
       containers:
         - name: webapp
           image: muhammed961/k8s-zero-downtime:v1
@@ -27,6 +28,10 @@ spec:
                 name: webapp-config
             - secretRef:
                 name: webapp-secret
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
           readinessProbe:
             httpGet:
               path: /health
