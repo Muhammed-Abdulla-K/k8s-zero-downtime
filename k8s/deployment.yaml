@@ -22,6 +22,11 @@ spec:
           image: muhammed961/k8s-zero-downtime:v1
           ports:
             - containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: webapp-config
+            - secretRef:
+                name: webapp-secret
           readinessProbe:
             httpGet:
               path: /health
