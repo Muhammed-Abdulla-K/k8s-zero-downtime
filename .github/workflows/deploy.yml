@@ -1,0 +1,39 @@
+name: Build and Deploy to Kubernetes
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: |
+            APP_VERSION=build-${{ github.run_number }}
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/k8s-zero-downtime:build-${{ github.run_number }}
+
+      - name: Roll out to Kubernetes
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            kubectl set image deployment/webapp webapp=${{ secrets.DOCKERHUB_USERNAME }}/k8s-zero-downtime:build-${{ github.run_number }}
+            kubectl rollout status deployment/webapp --timeout=120s
