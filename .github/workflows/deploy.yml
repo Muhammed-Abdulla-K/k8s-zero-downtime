@@ -35,5 +35,5 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            kubectl set image deployment/webapp webapp=${{ secrets.DOCKERHUB_USERNAME }}/k8s-zero-downtime:build-${{ github.run_number }}
-            kubectl rollout status deployment/webapp --timeout=120s
+            kubectl --kubeconfig /home/ubuntu/.kube/config set image deployment/webapp webapp=${{ secrets.DOCKERHUB_USERNAME }}/k8s-zero-downtime:build-${{ github.run_number }}
+            kubectl --kubeconfig /home/ubuntu/.kube/config rollout status deployment/webapp --timeout=120s
