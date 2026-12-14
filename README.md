@@ -23,7 +23,7 @@ Push to GitHub -> GitHub Actions (build image) -> Docker Hub -> SSH to EC2 -> ku
 - Readiness probe: traffic only goes to pods that pass /health
 - `preStop` pause of 10 seconds: an old pod keeps serving while the ingress stops sending it traffic
 
-To test it, I sent a request every 0.5 seconds during a rollout and watched the status codes. After the fix below, every response was 200.
+To test it, I sent a request every 0.5 seconds during a rollout and watched the status codes. After the preStop fix (see Problems I solved), every response was 200.
 
 ![Rolling update with no failed requests](docs/rolling-update.png)
 
@@ -45,7 +45,7 @@ Go back to the previous version:
 
     kubectl rollout undo deployment/webapp
 
-The app shows its version, so the change is visible in the browser (build-5 back to build-4).
+The app shows its version, so the change is visible in the browser (build-7 back to build-5). Version numbers are GitHub Actions run numbers, so they can skip.
 
 ![Rollback in the terminal](docs/rollback.png)
 
@@ -65,3 +65,25 @@ CI secrets (Docker Hub token, SSH key, host) are stored in GitHub Secrets. The a
 ## Tech used
 
 Kubernetes (k3s), Docker, Docker Hub, GitHub Actions, AWS EC2, Traefik, Python (Flask), Gunicorn, Linux, Bash
+
+## How to run it
+
+1. Install k3s on an Ubuntu EC2 instance: `curl -sfL https://get.k3s.io | sh -`
+2. Copy the kubeconfig for the ubuntu user to `~/.kube/config`
+3. Create the Secret on the server (see Secrets above)
+4. Clone this repo into `~/k8s-zero-downtime` on the server
+5. Make the Docker Hub repository public so the cluster can pull the image
+6. Add these GitHub Actions secrets: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`
+7. Push to `main` and the pipeline builds, pushes and rolls out the app
+
+## What I would improve next
+
+- Run a multi-node cluster instead of a single node
+- Replace the SSH deploy step with a GitOps tool such as Argo CD
+- Add monitoring and alerts with Prometheus and Grafana
+- Scan the image for vulnerabilities in the pipeline
+
+## Notes
+
+- The image tag in `k8s/deployment.yaml` is a placeholder. The pipeline replaces it with the new build tag on every deploy, so release by pushing a new commit. Re-running an old workflow run would redeploy the old version.
+- There is no live link. The server is stopped when not in use to avoid AWS cost, so the screenshots above show the running system.
