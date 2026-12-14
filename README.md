@@ -1,6 +1,6 @@
 # Zero-Downtime Deployments on Kubernetes (k3s) with CI/CD
 
-A small Flask web app that runs as 3 replicas on a k3s (lightweight Kubernetes) cluster on AWS EC2. Every push to `main` builds a Docker image, pushes it to Docker Hub and rolls it out to the cluster with no downtime. A bad release can be rolled back with one command.
+A small Flask web app that runs as 3 replicas on a k3s (lightweight Kubernetes) cluster on AWS EC2. Every code push to `main` builds a Docker image, pushes it to Docker Hub and rolls it out to the cluster with no downtime. A bad release can be rolled back with one command.
 
 ## Architecture
 
@@ -23,7 +23,7 @@ Push to GitHub -> GitHub Actions (build image) -> Docker Hub -> SSH to EC2 -> ku
 - Readiness probe: traffic only goes to pods that pass /health
 - `preStop` pause of 10 seconds: an old pod keeps serving while the ingress stops sending it traffic
 
-To test it, I sent a request every 0.5 seconds during a rollout and watched the status codes. After the preStop fix (see Problems I solved), every response was 200.
+To test it, I sent a request every 0.5 seconds during a rollout and watched the status codes. After the preStop fix (see Problems I solved), every response in my test was 200.
 
 ![Rolling update with no failed requests](docs/rolling-update.png)
 
@@ -87,3 +87,4 @@ Kubernetes (k3s), Docker, Docker Hub, GitHub Actions, AWS EC2, Traefik, Python (
 
 - The image tag in `k8s/deployment.yaml` is a placeholder. The pipeline replaces it with the new build tag on every deploy, so release by pushing a new commit. Re-running an old workflow run would redeploy the old version.
 - There is no live link. The server is stopped when not in use to avoid AWS cost, so the screenshots above show the running system.
+- If the server is stopped and started, its public IP changes, so update the `EC2_HOST` secret. Ports 22 and 80 must be open in the security group.
