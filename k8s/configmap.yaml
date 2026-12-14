@@ -3,4 +3,4 @@ kind: ConfigMap
 metadata:
   name: webapp-config
 data:
-  APP_MESSAGE: "Zero-downtime rolling update on Kubernetes"
+  APP_MESSAGE: "Final demo: zero-downtime rolling update"
